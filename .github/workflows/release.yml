@@ -26,7 +26,7 @@ jobs:
       - name: Install matching Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: nightly-2026-09-05
+          toolchain: nightly-2026-09-06
 
       - name: Install Qt 6.12.1 for MSVC 2022
         uses: jurplel/install-qt-action@v4
@@ -50,11 +50,14 @@ jobs:
           if ($env:VCToolsVersion -notlike '14.44.*') {
             throw "Expected the local MSVC 14.44 toolset, found $env:VCToolsVersion"
           }
-          rustc --version --verbose
+          $rustcInfo = rustc --version --verbose | Out-String
+          Write-Output $rustcInfo
+          if ($rustcInfo -notmatch 'commit-hash: f248f4038796913873f11ca65b1b901e311c8dae') {
+            throw 'Rust compiler does not match the local nightly toolchain'
+          }
           cargo --version
           qmake -query QT_VERSION
           Write-Output "MSVC toolset: $env:VCToolsVersion"
-          cl /Bv
 
       - name: Build and deploy release package
         shell: pwsh
