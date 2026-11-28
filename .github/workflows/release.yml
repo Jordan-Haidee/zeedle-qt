@@ -301,7 +301,7 @@ jobs:
           pattern: zeedle-${{ inputs.target_tag || github.ref_name }}-*
           path: artifacts
           merge-multiple: true
-          run-id: ${{ inputs.artifact_run_id }}
+          run-id: ${{ inputs.artifact_run_id || github.run_id }}
           github-token: ${{ github.token }}
 
       - name: Publish GitHub Release
