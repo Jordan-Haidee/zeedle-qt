@@ -37,6 +37,10 @@ cat > "$app_bundle/Contents/Info.plist" <<EOF
 EOF
 
 "$qt_bin/macdeployqt" "$app_bundle" "-qmldir=$repo_root/src/qml"
+# Rust's linker records Qt framework loads as @rpath references but does not
+# add the bundle-relative framework search path that macdeployqt expects.
+install_name_tool -add_rpath "@executable_path/../Frameworks" \
+  "$app_bundle/Contents/MacOS/zeedle-qt"
 
 dmg="$dist/zeedle-$tag-macos-aarch64.dmg"
 dmg_stage="$dist/dmg-stage"
