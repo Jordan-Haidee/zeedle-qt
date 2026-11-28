@@ -6,7 +6,7 @@ cd "$repo_root"
 
 qt_bin="$QT_ROOT_DIR/bin"
 export PATH="$qt_bin:$PATH"
-export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$ICU73_LIBRARY_DIR:$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 cargo build --release --target x86_64-unknown-linux-gnu
 
@@ -16,8 +16,10 @@ dist="$repo_root/target/dist/linux"
 appdir="$repo_root/target/dist/linux/AppDir"
 rm -rf "$appdir"
 mkdir -p "$appdir/usr/bin" "$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "$appdir/usr/share/licenses/icu73"
 install -m 755 target/x86_64-unknown-linux-gnu/release/zeedle-qt "$appdir/usr/bin/zeedle-qt"
 install -m 644 assets/logo.svg "$appdir/usr/share/icons/hicolor/scalable/apps/zeedle-qt.svg"
+install -m 644 "$ICU73_LICENSE_PATH" "$appdir/usr/share/licenses/icu73/LICENSE"
 cat > "$appdir/usr/share/applications/zeedle-qt.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
