@@ -3,6 +3,12 @@ name = "zeedle-qt"
 version = "0.1.1"
 edition = "2024"
 
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
 [dependencies]
 qtbridge = { version = "0.4.1", features = ["linkme", "serde_json"] }
 base64 = "0.22"

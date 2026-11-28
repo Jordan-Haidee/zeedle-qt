@@ -22,6 +22,10 @@ install -m 755 target/x86_64-unknown-linux-gnu/release/zeedle-qt "$appdir/usr/bi
 install -m 644 assets/logo.svg "$appdir/usr/share/icons/hicolor/scalable/apps/zeedle-qt.svg"
 install -m 644 "$ICU73_LICENSE_PATH" "$appdir/usr/share/licenses/icu73/LICENSE"
 cp -a "$ICU73_LIBRARY_DIR"/libicu*.so.73* "$appdir/usr/lib/"
+# The app has its own i18n.js translations and uses no Qt .qm catalogs.
+rm -rf "$appdir/usr/translations"
+# The release forces Qt Quick's software backend, so XCB's GL integrations are unused.
+rm -rf "$appdir/usr/plugins/xcbglintegrations"
 cat > "$appdir/usr/share/applications/zeedle-qt.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application

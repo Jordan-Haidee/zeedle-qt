@@ -24,7 +24,7 @@ if (Test-Path -LiteralPath $output) {
 }
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 Copy-Item -LiteralPath $exe -Destination $output -Force
-& $windeployqt --no-translations --no-opengl-sw --qmldir (Join-Path $repo "src\qml") (Join-Path $output "zeedle-qt.exe")
+& $windeployqt --no-translations --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler --qmldir (Join-Path $repo "src\qml") (Join-Path $output "zeedle-qt.exe")
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
 $exeSize = (Get-Item (Join-Path $output "zeedle-qt.exe")).Length
