@@ -31,6 +31,7 @@ ApplicationWindow {
     required property string testMode
     required property string smokeMode
     required property string smokeDir
+    required property string appVersion
 
     // ---------- palette ----------
     QtObject {
@@ -1164,7 +1165,7 @@ ApplicationWindow {
                             visible: win.page === 4
                             Column {
                                 anchors.centerIn: parent
-                                spacing: 10
+                                spacing: 14
                                 Image {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: 120; height: 120
@@ -1173,8 +1174,17 @@ ApplicationWindow {
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: "Zeedle\n" + tr("Music at the speed of a blink, designed for pure simplicity")
+                                    text: "Zeedle"
                                     color: ui.foreground
+                                    font.family: "Microsoft YaHei UI"
+                                    font.pixelSize: 20
+                                    font.bold: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tr("Music at the speed of a blink, designed for pure simplicity")
+                                    color: ui.secondary
                                     font.family: "Microsoft YaHei UI"
                                     font.pixelSize: 14
                                     horizontalAlignment: Text.AlignHCenter
@@ -1185,27 +1195,71 @@ ApplicationWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     spacing: 4
                                     Text { anchors.verticalCenter: parent.verticalCenter; text: tr("Built by"); color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Rodio"; color: ui.primary; font.pixelSize: 14; font.underline: true
-                                        MouseArea { anchors.fill: parent; onClicked: errorText = Backend.openUrl("https://github.com/RustAudio/rodio") } }
+                                    Text {
+                                        id: rodioCredit
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Rodio"
+                                        color: ui.primary
+                                        font.family: "Microsoft YaHei UI"
+                                        font.pixelSize: 14
+                                        font.underline: rodioLink.containsMouse
+                                        MouseArea {
+                                            id: rodioLink
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: errorText = Backend.openUrl("https://github.com/RustAudio/rodio")
+                                        }
+                                    }
                                     Text { anchors.verticalCenter: parent.verticalCenter; text: tr("and"); color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "NSH"; color: ui.primary; font.pixelSize: 14; font.underline: true
-                                        MouseArea { anchors.fill: parent; onClicked: errorText = Backend.openUrl("https://nsh.dev") } }
+                                    Text {
+                                        id: qtBridgeCredit
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Qt Bridge for Rust"
+                                        color: ui.primary
+                                        font.family: "Microsoft YaHei UI"
+                                        font.pixelSize: 14
+                                        font.underline: qtBridgeLink.containsMouse
+                                        MouseArea {
+                                            id: qtBridgeLink
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: errorText = Backend.openUrl("https://github.com/qt/qtbridge-rust")
+                                        }
+                                    }
                                 }
-                                Text {
+                                Column {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: tr("Author:") + " Jordan Haidee\n" + tr("Version:") + " 0.2.8"
-                                    color: ui.foreground
-                                    font.family: "Microsoft YaHei UI"
-                                    font.pixelSize: 14
-                                    horizontalAlignment: Text.AlignHCenter
+                                    spacing: 6
+                                    Row {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 4
+                                        Text { text: tr("Author:"); color: ui.secondary; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
+                                        Text { text: "Jordan Haidee"; color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
+                                    }
+                                    Row {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 4
+                                        Text { text: tr("Version:"); color: ui.secondary; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
+                                        Text { text: win.appVersion; color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
+                                    }
                                 }
                                 Text {
+                                    id: githubCredit
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Github"
                                     color: ui.primary
+                                    font.family: "Microsoft YaHei UI"
                                     font.pixelSize: 14
-                                    font.underline: true
-                                    MouseArea { anchors.fill: parent; onClicked: errorText = Backend.openUrl("https://github.com/Jordan-Haidee/Zeedle") }
+                                    font.underline: githubLink.containsMouse
+                                    MouseArea {
+                                        id: githubLink
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: errorText = Backend.openUrl("https://github.com/Jordan-Haidee/Zeedle")
+                                    }
                                 }
                             }
                         }

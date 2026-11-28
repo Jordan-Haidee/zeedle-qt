@@ -81,6 +81,8 @@ fn main() {
     // Make Qt Quick use its CPU software renderer in packaged releases.
     unsafe { std::env::set_var("QT_QUICK_BACKEND", "software") };
 
+    let app_version = env!("CARGO_PKG_VERSION");
+
     QApp::new()
         .register::<Backend>()
         .set_initial_property("shotDir", &QString::from(&shot_dir))
@@ -88,6 +90,7 @@ fn main() {
         .set_initial_property("testMode", &QString::from(&test_mode))
         .set_initial_property("smokeMode", &QString::from(&smoke_mode))
         .set_initial_property("smokeDir", &QString::from(&smoke_dir))
+        .set_initial_property("appVersion", &QString::from(app_version))
         .load_qml_from_file("qrc:/zeedle/qml/Main.qml")
         .run();
 }
