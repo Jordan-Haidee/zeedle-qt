@@ -6,6 +6,7 @@ cd "$repo_root"
 
 qt_bin="$QT_ROOT_DIR/bin"
 export PATH="$qt_bin:$PATH"
+export QMAKE="$qt_bin/qmake"
 export LD_LIBRARY_PATH="$ICU73_LIBRARY_DIR:$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 cargo build --release --target x86_64-unknown-linux-gnu
