@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   windows-release:
-    name: Build Windows x64 package
+    name: Build Windows x64 Inno Setup installer
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows' }}
     runs-on: windows-2022
     steps:
@@ -82,22 +82,34 @@ jobs:
             throw "Release packaging failed with exit code $LASTEXITCODE"
           }
 
-      - name: Create release archive
-        id: archive
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress --yes
+
+      - name: Build Windows installer
+        id: installer
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $package = Join-Path $env:GITHUB_WORKSPACE 'target\dist\release'
+          $output = Join-Path $env:GITHUB_WORKSPACE 'target\dist\windows'
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $version) { throw 'Could not read package version from Cargo.toml' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "ISCC.exe not found: $iscc" }
           $tag = $env:GITHUB_REF_NAME -replace '[^A-Za-z0-9._-]', '-'
-          $archive = Join-Path $env:GITHUB_WORKSPACE "zeedle-$tag-windows-x64.zip"
-          Compress-Archive -Path (Join-Path $package '*') -DestinationPath $archive -CompressionLevel Optimal
-          "path=$archive" >> $env:GITHUB_OUTPUT
+          $installer = Join-Path $output "zeedle-$tag-windows-x64-setup.exe"
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$package" "/DOutputDir=$output" "/DOutputName=zeedle-$tag-windows-x64-setup" scripts\windows-installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Installer was not created: $installer" }
+          "path=$installer" >> $env:GITHUB_OUTPUT
 
       - name: Upload package for workflow inspection
         uses: actions/upload-artifact@v4
         with:
-          name: zeedle-${{ github.ref_name }}-windows-x64
-          path: ${{ steps.archive.outputs.path }}
+          name: zeedle-${{ github.ref_name }}-windows-x64-installer
+          path: ${{ steps.installer.outputs.path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -174,7 +186,7 @@ jobs:
           retention-days: 14
 
   macos-release:
-    name: Build macOS arm64 package
+    name: Build macOS arm64 DMG installer
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-15
     steps:
@@ -218,7 +230,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: zeedle-${{ github.ref_name }}-macos-aarch64
-          path: target/dist/macos/*.zip
+          path: target/dist/macos/*.dmg
           if-no-files-found: error
           retention-days: 14
 
