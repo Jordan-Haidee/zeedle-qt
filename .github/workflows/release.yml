@@ -149,6 +149,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$QT_ROOT_DIR/bin:$PATH"
+          export QMAKE="$QT_ROOT_DIR/bin/qmake"
           export LD_LIBRARY_PATH="$ICU73_LIBRARY_DIR:$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           test "$(uname -m)" = "x86_64"
           test "$(qmake -query QT_VERSION)" = "6.12.1"
