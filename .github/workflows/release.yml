@@ -4,6 +4,18 @@ on:
   push:
     tags:
       - "**"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build for manual verification
+        required: true
+        type: choice
+        options:
+          - all
+          - windows
+          - linux
+          - macos
+        default: all
 
 permissions:
   contents: write
@@ -11,6 +23,7 @@ permissions:
 jobs:
   windows-release:
     name: Build Windows x64 package
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'windows' }}
     runs-on: windows-2022
     steps:
       - name: Check out source
@@ -90,6 +103,7 @@ jobs:
 
   linux-release:
     name: Build Linux x64 AppImage
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'linux' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -119,6 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$QT_ROOT_DIR/bin:$PATH"
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           test "$(uname -m)" = "x86_64"
           test "$(qmake -query QT_VERSION)" = "6.12.1"
           rustc_info="$(rustc --version --verbose)"
@@ -142,6 +157,7 @@ jobs:
 
   macos-release:
     name: Build macOS arm64 package
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-15
     steps:
       - name: Check out source
@@ -191,7 +207,7 @@ jobs:
   publish-release:
     name: Publish all platform packages
     needs: [windows-release, linux-release, macos-release]
-    if: ${{ !endsWith(github.ref_name, 'test') }}
+    if: ${{ github.event_name == 'push' && !endsWith(github.ref_name, 'test') }}
     runs-on: ubuntu-24.04
     steps:
       - name: Download platform packages
