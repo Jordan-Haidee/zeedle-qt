@@ -138,7 +138,10 @@ jobs:
             --output "$archive"
           echo 'CE669C2A36D735DFC36375E8536E030B0B79C5F0BC67025A6413FC1404B07E8B  '"$archive" | sha256sum --check --status
           tar -xzf "$archive" -C "$RUNNER_TEMP"
-          echo "ICU73_LIBRARY_DIR=$RUNNER_TEMP/icu/usr/local/lib" >> "$GITHUB_ENV"
+          icu_library_dir="$RUNNER_TEMP/icu/usr/local/lib"
+          sudo cp -a "$icu_library_dir"/libicu*.so.73* /usr/local/lib/
+          sudo ldconfig
+          echo "ICU73_LIBRARY_DIR=$icu_library_dir" >> "$GITHUB_ENV"
           echo "ICU73_LICENSE_PATH=$RUNNER_TEMP/icu/usr/local/share/icu/73.2/LICENSE" >> "$GITHUB_ENV"
 
       - name: Verify build toolchain
@@ -149,6 +152,7 @@ jobs:
           export LD_LIBRARY_PATH="$ICU73_LIBRARY_DIR:$QT_ROOT_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           test "$(uname -m)" = "x86_64"
           test "$(qmake -query QT_VERSION)" = "6.12.1"
+          test "$(env -i "$QMAKE" -query QT_VERSION)" = "6.12.1"
           rustc_info="$(rustc --version --verbose)"
           printf '%s\n' "$rustc_info"
           grep -q 'commit-hash: f248f4038796913873f11ca65b1b901e311c8dae' <<<"$rustc_info"
