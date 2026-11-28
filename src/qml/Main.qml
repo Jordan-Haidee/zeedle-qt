@@ -90,10 +90,16 @@ ApplicationWindow {
     property bool playerLoaded: false
     property string lastKey: ""
     property int hoveredHeader: -1
+    property int lastAutoScrolledLyric: -1
+    property real manualLyricsScrollUntil: 0
+    property real ignoreProgrammaticLyricsScrollUntil: 0
+    property real lastLyricsScrollOffset: -1
 
     onSongsChanged: sortSongs()
     onSortFieldChanged: sortSongs()
     onAscendingChanged: sortSongs()
+    onLyricsChanged: resetLyricsScroll()
+    onCurrentSongChanged: resetLyricsScroll()
 
     // ---------- small helpers ----------
     function tr(key) { return I18n.tr(language, key) }
@@ -104,10 +110,11 @@ ApplicationWindow {
     function samePath(a, b) {
         return !!a && !!b && String(a).split("\\").join("/") === String(b).split("\\").join("/")
     }
-    function activeLyricIndex() {
+    function activeLyricIndex(seconds) {
+        var at = seconds === undefined ? position : seconds
         var index = -1
         for (var i = 0; i < lyrics.length; i++) {
-            if (lyrics[i].time > position) break
+            if (lyrics[i].time > at) break
             index = i
         }
         return index
@@ -163,8 +170,33 @@ ApplicationWindow {
         if (error) errorText = error
     }
     function navigate(target) {
+        if (target === 2) resetLyricsScroll()
         page = target
         saveConfig()
+    }
+    function resetLyricsScroll() {
+        lastAutoScrolledLyric = -1
+        manualLyricsScrollUntil = 0
+        ignoreProgrammaticLyricsScrollUntil = Date.now() + 500
+        lastLyricsScrollOffset = -1
+    }
+    function noteManualLyricsScroll() {
+        manualLyricsScrollUntil = Date.now() + 5000
+        lastAutoScrolledLyric = -1
+    }
+    function observeLyricsScroll(offset) {
+        var changed = lastLyricsScrollOffset >= 0 && Math.abs(offset - lastLyricsScrollOffset) > 2
+        lastLyricsScrollOffset = offset
+        if (changed && Date.now() >= ignoreProgrammaticLyricsScrollUntil)
+            noteManualLyricsScroll()
+    }
+    function autoScrollLyrics(seconds) {
+        if (page !== 2 || paused || Date.now() < manualLyricsScrollUntil || !lyrics.length) return
+        var index = activeLyricIndex(seconds)
+        if (index < 0 || index === lastAutoScrolledLyric) return
+        lastAutoScrolledLyric = index
+        ignoreProgrammaticLyricsScrollUntil = Date.now() + 350
+        lyricList.positionViewAtIndex(Math.max(0, index - 5), ListView.Beginning)
     }
     function toggleMaximize() {
         if (maximized) {
@@ -214,6 +246,7 @@ ApplicationWindow {
     }
     function selectSong(song, restore) {
         if (!song) return
+        resetLyricsScroll()
         currentSong = song
         playerLoaded = true
         duration = song.duration_secs || 0
@@ -226,6 +259,7 @@ ApplicationWindow {
     }
     function playSong(song, addHistory) {
         if (!song) return
+        resetLyricsScroll()
         var next = history.slice(0, historyIndex + 1)
         next.push(song.song_path)
         if (addHistory !== false) { history = next; historyIndex = next.length - 1 }
@@ -273,6 +307,8 @@ ApplicationWindow {
     }
     function seekTo(seconds) {
         var next = Math.max(0, Math.min(duration, seconds))
+        manualLyricsScrollUntil = 0
+        lastAutoScrolledLyric = -1
         pendingSeek = next
         pendingUntil = Date.now() + 1500
         position = next
@@ -341,6 +377,7 @@ ApplicationWindow {
             if (pendingSeek < 0 && !progressTrack.scrubbing) position = s.position
             duration = s.duration
             paused = s.paused
+            autoScrollLyrics(s.position)
             volume = s.volume
             spectrum = s.spectrum || []
             if (s.error) errorText = s.error
@@ -951,6 +988,8 @@ ApplicationWindow {
                                     model: win.lyrics
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
+                                    onContentYChanged: win.observeLyricsScroll(contentY)
+                                    onDragStarted: win.noteManualLyricsScroll()
                                     delegate: Item {
                                         width: ListView.view.width
                                         height: 40
