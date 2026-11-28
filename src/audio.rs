@@ -77,6 +77,14 @@ fn backend() -> &'static Backend {
                         match rx.recv_timeout(Duration::from_millis(60)) {
                             Ok(Command::Load(path, autoplay)) => {
                                 log::info!("loading audio file: {}", path.display());
+                                active_duration = 0.0;
+                                {
+                                    let mut state = thread_state.lock().unwrap();
+                                    state.position = 0.0;
+                                    state.duration = 0.0;
+                                    state.paused = true;
+                                    state.error.clear();
+                                }
                                 let result = File::open(&path)
                                     .map_err(|error| error.to_string())
                                     .and_then(|file| {

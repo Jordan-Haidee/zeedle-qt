@@ -65,6 +65,9 @@ ApplicationWindow {
     property bool expanded: false
     property string language: "en"
     property string directory: ""
+    property real galleryViewportY: 0
+    property bool galleryViewportRestored: false
+    property bool configLoaded: false
     property var songs: []
     property var sortedSongs: []
     property var searchResults: []
@@ -88,6 +91,7 @@ ApplicationWindow {
     property int historyIndex: -1
     property real pendingSeek: -1
     property real pendingUntil: 0
+    property bool pendingSeekSent: false
     property bool playerLoaded: false
     property string lastKey: ""
     property int hoveredHeader: -1
@@ -97,10 +101,23 @@ ApplicationWindow {
     property real lastLyricsScrollOffset: -1
 
     onSongsChanged: sortSongs()
-    onSortFieldChanged: sortSongs()
-    onAscendingChanged: sortSongs()
+    onSortFieldChanged: { sortSongs(); scheduleConfigSave() }
+    onAscendingChanged: { sortSongs(); scheduleConfigSave() }
     onLyricsChanged: resetLyricsScroll()
-    onCurrentSongChanged: resetLyricsScroll()
+    onCurrentSongChanged: {
+        resetLyricsScroll()
+        scheduleConfigSave()
+    }
+    onPageChanged: scheduleConfigSave()
+    onExpandedChanged: scheduleConfigSave()
+    onDirectoryChanged: scheduleConfigSave()
+    onModeChanged: scheduleConfigSave()
+    onLanguageChanged: scheduleConfigSave()
+    onFollowSystemChanged: scheduleConfigSave()
+    onCloseToTrayChanged: scheduleConfigSave()
+    onVolumeChanged: scheduleConfigSave()
+    onShowSpectrumChanged: scheduleConfigSave()
+    onGalleryViewportYChanged: scheduleConfigSave()
 
     // ---------- small helpers ----------
     function tr(key) { return I18n.tr(language, key) }
@@ -157,18 +174,21 @@ ApplicationWindow {
             play_mode: mode === "repeat" ? "Recursive" : mode === "random" ? "Random" : "InOrder",
             sort_key: sortField === "singer" ? "BySinger" : sortField === "duration_secs" ? "ByDuration" : "BySongName",
             sort_ascending: ascending,
-            lang: language,
+            lang: language === "en" ? "" : language,
             light_ui: !ui.dark,
             follow_system_theme: followSystem,
             volume: volume,
             show_spectrum: showSpectrum,
             current_page: page,
             sidebar_expanded: expanded,
-            gallery_viewport_y: 0,
+            gallery_viewport_y: galleryViewportY,
             close_to_tray: closeToTray
         }
         var error = Backend.saveConfig(JSON.stringify(value))
         if (error) errorText = error
+    }
+    function scheduleConfigSave() {
+        if (configLoaded) configSaveTimer.restart()
     }
     function navigate(target) {
         if (target === 2) resetLyricsScroll()
@@ -237,8 +257,10 @@ ApplicationWindow {
         sortField = cfg.sort_key === "BySinger" ? "singer" : cfg.sort_key === "ByDuration" ? "duration_secs" : "song_name"
         ascending = cfg.sort_ascending !== false
         mode = cfg.play_mode === "Recursive" ? "repeat" : cfg.play_mode === "Random" ? "random" : "order"
+        galleryViewportY = Math.max(0, Number(cfg.gallery_viewport_y) || 0)
         Backend.setVolume(volume)
         Backend.setSpectrumEnabled(showSpectrum)
+        configLoaded = true
         refresh()
     }
     function refresh() {
@@ -253,9 +275,10 @@ ApplicationWindow {
         duration = song.duration_secs || 0
         position = restore || 0
         paused = true
-        pendingSeek = -1
+        pendingSeek = position > 0 ? position : -1
+        pendingUntil = Date.now() + 5000
+        pendingSeekSent = false
         Backend.load(song.song_path)
-        if (position > 0) Backend.seek(position)
         Backend.songDetails(song.song_path)
     }
     function playSong(song, addHistory) {
@@ -271,6 +294,7 @@ ApplicationWindow {
         paused = false
         errorText = ""
         pendingSeek = -1
+        pendingSeekSent = false
         Backend.play(song.song_path)
         Backend.songDetails(song.song_path)
     }
@@ -312,6 +336,7 @@ ApplicationWindow {
         lastAutoScrolledLyric = -1
         pendingSeek = next
         pendingUntil = Date.now() + 1500
+        pendingSeekSent = true
         position = next
         Backend.seek(next)
     }
@@ -329,6 +354,7 @@ ApplicationWindow {
         function onSongsReady(songs, directory) {
             win.songs = songs
             win.directory = directory
+            galleryViewportRestore.restart()
             if (smokeMode !== "") {
                 if (!songs.length) { Backend.report("FAIL audio.scan | no songs found"); Qt.quit(); return }
                 Backend.play(songs[0].song_path)
@@ -365,6 +391,23 @@ ApplicationWindow {
         function onError(message) { errorText = message }
     }
 
+    Timer {
+        id: galleryViewportRestore
+        interval: 80
+        repeat: false
+        onTriggered: {
+            galleryViewportRestored = false
+            galleryList.contentY = Math.min(galleryViewportY, Math.max(0, galleryList.contentHeight - galleryList.height))
+            Qt.callLater(function() { galleryViewportRestored = true })
+        }
+    }
+    Timer {
+        id: configSaveTimer
+        interval: 250
+        repeat: false
+        onTriggered: saveConfig()
+    }
+
     // Audio worker publishes position/duration/spectrum on this cadence.
     Timer {
         interval: 120
@@ -374,8 +417,20 @@ ApplicationWindow {
             if (shotDir !== "") return
             var s = Backend.state()
             if (!s || !s.duration) return
-            if (pendingSeek >= 0 && (Date.now() >= pendingUntil || Math.abs(s.position - pendingSeek) <= 0.5)) pendingSeek = -1
-            if (pendingSeek < 0 && !progressTrack.scrubbing) position = s.position
+            if (pendingSeek >= 0) {
+                if (!pendingSeekSent) {
+                    Backend.seek(pendingSeek)
+                    pendingSeekSent = true
+                }
+                if (Math.abs(s.position - pendingSeek) <= 0.5 || Date.now() >= pendingUntil) {
+                    pendingSeek = -1
+                    pendingSeekSent = false
+                } else {
+                    position = pendingSeek
+                }
+            } else if (!progressTrack.scrubbing) {
+                position = s.position
+            }
             duration = s.duration
             paused = s.paused
             autoScrollLyrics(s.position)
@@ -827,6 +882,12 @@ ApplicationWindow {
                                     reuseItems: true
                                     cacheBuffer: 600
                                     boundsBehavior: Flickable.StopAtBounds
+                                    onCountChanged: galleryViewportRestore.restart()
+                                    onContentYChanged: {
+                                        if (!galleryViewportRestored) return
+                                        galleryViewportY = contentY
+                                        scheduleConfigSave()
+                                    }
                                     delegate: SongRow {}
                                     ScrollBar.vertical: ScrollBar {
                                         policy: ScrollBar.AsNeeded
