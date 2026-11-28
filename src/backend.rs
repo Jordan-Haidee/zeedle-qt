@@ -22,6 +22,11 @@ impl Backend {
         let Ok(config) = serde_json::from_str::<config::Config>(&value) else {
             return "Invalid configuration".into();
         };
+        log::info!(
+            "saving config state: song={:?}, progress={:.2}s",
+            config.current_song_path,
+            config.progress
+        );
         config
             .save()
             .map_or_else(|error| error.to_string(), |_| String::new())

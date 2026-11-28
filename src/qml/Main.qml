@@ -67,7 +67,6 @@ ApplicationWindow {
     property string directory: ""
     property real galleryViewportY: 0
     property bool galleryViewportRestored: false
-    property bool configLoaded: false
     property var songs: []
     property var sortedSongs: []
     property var searchResults: []
@@ -77,7 +76,7 @@ ApplicationWindow {
     property string mode: "order"
     property var currentSong: null
     property var lyrics: []
-    property string cover: "qrc:/zeedle/qml/cover.svg"
+    property string cover: "qrc:/zeedle/qml/cover.png"
     property real position: 0
     property real duration: 0
     property bool paused: true
@@ -101,23 +100,10 @@ ApplicationWindow {
     property real lastLyricsScrollOffset: -1
 
     onSongsChanged: sortSongs()
-    onSortFieldChanged: { sortSongs(); scheduleConfigSave() }
-    onAscendingChanged: { sortSongs(); scheduleConfigSave() }
+    onSortFieldChanged: sortSongs()
+    onAscendingChanged: sortSongs()
     onLyricsChanged: resetLyricsScroll()
-    onCurrentSongChanged: {
-        resetLyricsScroll()
-        scheduleConfigSave()
-    }
-    onPageChanged: scheduleConfigSave()
-    onExpandedChanged: scheduleConfigSave()
-    onDirectoryChanged: scheduleConfigSave()
-    onModeChanged: scheduleConfigSave()
-    onLanguageChanged: scheduleConfigSave()
-    onFollowSystemChanged: scheduleConfigSave()
-    onCloseToTrayChanged: scheduleConfigSave()
-    onVolumeChanged: scheduleConfigSave()
-    onShowSpectrumChanged: scheduleConfigSave()
-    onGalleryViewportYChanged: scheduleConfigSave()
+    onCurrentSongChanged: resetLyricsScroll()
 
     // ---------- small helpers ----------
     function tr(key) { return I18n.tr(language, key) }
@@ -187,13 +173,9 @@ ApplicationWindow {
         var error = Backend.saveConfig(JSON.stringify(value))
         if (error) errorText = error
     }
-    function scheduleConfigSave() {
-        if (configLoaded) configSaveTimer.restart()
-    }
     function navigate(target) {
         if (target === 2) resetLyricsScroll()
         page = target
-        saveConfig()
     }
     function resetLyricsScroll() {
         lastAutoScrolledLyric = -1
@@ -260,7 +242,6 @@ ApplicationWindow {
         galleryViewportY = Math.max(0, Number(cfg.gallery_viewport_y) || 0)
         Backend.setVolume(volume)
         Backend.setSpectrumEnabled(showSpectrum)
-        configLoaded = true
         refresh()
     }
     function refresh() {
@@ -369,7 +350,7 @@ ApplicationWindow {
                 Backend.stop()
                 currentSong = null
                 lyrics = []
-                cover = "qrc:/zeedle/qml/cover.svg"
+                cover = "qrc:/zeedle/qml/cover.png"
                 position = 0
                 duration = 0
                 playerLoaded = false
@@ -385,7 +366,7 @@ ApplicationWindow {
         function onDetailsReady(path, lines, art) {
             if (currentSong && samePath(currentSong.song_path, path)) {
                 lyrics = lines || []
-                cover = art || "qrc:/zeedle/qml/cover.svg"
+                cover = art || "qrc:/zeedle/qml/cover.png"
             }
         }
         function onError(message) { errorText = message }
@@ -401,13 +382,6 @@ ApplicationWindow {
             Qt.callLater(function() { galleryViewportRestored = true })
         }
     }
-    Timer {
-        id: configSaveTimer
-        interval: 250
-        repeat: false
-        onTriggered: saveConfig()
-    }
-
     // Audio worker publishes position/duration/spectrum on this cadence.
     Timer {
         interval: 120
@@ -612,7 +586,7 @@ ApplicationWindow {
                 Rectangle {
                     width: 18; height: 18; radius: 4; clip: true
                     color: "transparent"
-                    Image { anchors.fill: parent; source: "qrc:/zeedle/qml/cover.svg"; fillMode: Image.PreserveAspectFit }
+                    Image { anchors.fill: parent; source: "qrc:/zeedle/qml/cover.png"; fillMode: Image.PreserveAspectFit }
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -632,7 +606,7 @@ ApplicationWindow {
                         id: themeArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: { if (!followSystem) ui.dark = !ui.dark; saveConfig() }
+                        onClicked: { if (!followSystem) ui.dark = !ui.dark }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -675,7 +649,7 @@ ApplicationWindow {
                         id: closeArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: { saveConfig(); win.close() }
+                        onClicked: win.close()
                     }
                     Rectangle { anchors.fill: parent; color: closeArea.containsMouse ? "#e81123" : "transparent" }
                     Icon { anchors.centerIn: parent; name: "x"; size: 14; tint: ui.secondary }
@@ -886,7 +860,6 @@ ApplicationWindow {
                                     onContentYChanged: {
                                         if (!galleryViewportRestored) return
                                         galleryViewportY = contentY
-                                        scheduleConfigSave()
                                     }
                                     delegate: SongRow {}
                                     ScrollBar.vertical: ScrollBar {
@@ -1131,7 +1104,7 @@ ApplicationWindow {
                                                         anchors.fill: parent
                                                         onClicked: {
                                                             var picked = Backend.chooseDirectory()
-                                                            if (picked) { directory = picked; refresh(); saveConfig() }
+                                                            if (picked) { directory = picked; refresh() }
                                                         }
                                                     }
                                                 }
@@ -1141,7 +1114,7 @@ ApplicationWindow {
                                                 CheckBox2 {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     checked: showSpectrum
-                                                    onCheckedChanged: { showSpectrum = checked; Backend.setSpectrumEnabled(checked); saveConfig() }
+                                                    onCheckedChanged: { showSpectrum = checked; Backend.setSpectrumEnabled(checked) }
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
@@ -1168,7 +1141,7 @@ ApplicationWindow {
                                                 CheckBox2 {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     checked: closeToTray
-                                                    onCheckedChanged: { closeToTray = checked; saveConfig() }
+                                                    onCheckedChanged: closeToTray = checked
                                                 }
                                                 Text { anchors.verticalCenter: parent.verticalCenter; text: tr("Keep in system tray when closing"); color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
                                             }
@@ -1189,7 +1162,7 @@ ApplicationWindow {
                                                 CheckBox2 {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     checked: followSystem
-                                                    onCheckedChanged: { followSystem = checked; saveConfig() }
+                                                    onCheckedChanged: followSystem = checked
                                                 }
                                                 Text { anchors.verticalCenter: parent.verticalCenter; text: tr("Follow system theme"); color: ui.foreground; font.family: "Microsoft YaHei UI"; font.pixelSize: 14 }
                                             }
@@ -1210,7 +1183,7 @@ ApplicationWindow {
                                                             font.family: "Microsoft YaHei UI"
                                                             font.pixelSize: 14
                                                         }
-                                                        MouseArea { anchors.fill: parent; onClicked: { language = modelData; saveConfig() } }
+                                                        MouseArea { anchors.fill: parent; onClicked: language = modelData }
                                                     }
                                                 }
                                             }
@@ -1230,7 +1203,7 @@ ApplicationWindow {
                                 Image {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: 120; height: 120
-                                    source: "qrc:/zeedle/qml/cover.svg"
+                                    source: "qrc:/zeedle/qml/cover.png"
                                     fillMode: Image.PreserveAspectFit
                                 }
                                 Text {
@@ -1465,7 +1438,6 @@ ApplicationWindow {
                                     scrubbing = false
                                     volume = previewVolume
                                     Backend.setVolume(volume)
-                                    saveConfig()
                                 }
                                 MouseArea {
                                     id: volumeArea
@@ -1599,7 +1571,7 @@ ApplicationWindow {
         property string editTitle: ""
         property string editArtist: ""
         property string editAlbum: ""
-        property string coverPreview: "qrc:/zeedle/qml/cover.svg"
+        property string coverPreview: "qrc:/zeedle/qml/cover.png"
         property string coverName: ""
         property string lyricsPreview: ""
         property string lyricsName: ""
@@ -1612,7 +1584,7 @@ ApplicationWindow {
             var meta = Backend.metadata(song.song_path)
             editAlbum = meta.album || ""
             var art = Backend.cover(song.song_path)
-            coverPreview = art || "qrc:/zeedle/qml/cover.svg"
+            coverPreview = art || "qrc:/zeedle/qml/cover.png"
             lyricsPreview = meta.lyrics || ""
             coverName = ""
             lyricsName = ""
