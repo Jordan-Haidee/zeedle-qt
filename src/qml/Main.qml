@@ -19,12 +19,13 @@ ApplicationWindow {
     // Consistent geometry across normal/maximized states; the transition is
     // animated instead of a hard native showMaximized() jump.
     property bool maximized: false
+    property bool systemResizeActive: false
     property int panelRadius: maximized ? 0 : 10
     property rect restoreRect: Qt.rect(0, 0, 900, 510)
     Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
     Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
-    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
-    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
+    Behavior on width { enabled: !win.systemResizeActive; NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
+    Behavior on height { enabled: !win.systemResizeActive; NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
 
     required property string shotDir
     required property string demoSongs
@@ -416,6 +417,23 @@ ApplicationWindow {
     }
 
     // ---------- reusable visuals ----------
+    component WindowResizeHandle : MouseArea {
+        property int resizeEdges: 0
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        cursorShape: resizeEdges === (Qt.LeftEdge | Qt.TopEdge)
+                || resizeEdges === (Qt.RightEdge | Qt.BottomEdge)
+            ? Qt.SizeFDiagCursor
+            : resizeEdges === (Qt.RightEdge | Qt.TopEdge)
+                || resizeEdges === (Qt.LeftEdge | Qt.BottomEdge)
+            ? Qt.SizeBDiagCursor
+            : resizeEdges === Qt.LeftEdge || resizeEdges === Qt.RightEdge
+                ? Qt.SizeHorCursor : Qt.SizeVerCursor
+        onPressed: win.systemResizeActive = win.startSystemResize(resizeEdges)
+        onReleased: win.systemResizeActive = false
+        onCanceled: win.systemResizeActive = false
+    }
+
     component Icon : Item {
         property string name: ""
         property color tint: ui.secondary
@@ -1029,6 +1047,7 @@ ApplicationWindow {
                                         width: ListView.view.width
                                         height: 40
                                         property bool active: activeLyricIndex() === index
+                                        property bool lyricTruncated: lyricText.truncated
                                         Rectangle {
                                             anchors.fill: parent
                                             anchors.margins: 2
@@ -1036,13 +1055,16 @@ ApplicationWindow {
                                             color: lyricArea.containsMouse ? ui.songHover : "transparent"
                                         }
                                         Text {
+                                            id: lyricText
                                             anchors.centerIn: parent
+                                            width: parent.width - 24
                                             text: modelData.text
                                             color: active ? ui.primary : ui.foreground
                                             font.family: "Microsoft YaHei UI"
                                             font.pixelSize: active ? 20 : 17
                                             font.bold: active
                                             elide: Text.ElideRight
+                                            horizontalAlignment: Text.AlignHCenter
                                         }
                                         MouseArea {
                                             id: lyricArea
@@ -1799,6 +1821,80 @@ ApplicationWindow {
         }
     }
 
+    // Leave the corners clear so they take priority over the straight edges.
+    WindowResizeHandle {
+        id: topLeftResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.LeftEdge | Qt.TopEdge
+        width: 12; height: 12
+        anchors.left: parent.left; anchors.top: parent.top
+    }
+    WindowResizeHandle {
+        id: topRightResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.RightEdge | Qt.TopEdge
+        width: 12; height: 12
+        anchors.right: parent.right; anchors.top: parent.top
+    }
+    WindowResizeHandle {
+        id: bottomLeftResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.LeftEdge | Qt.BottomEdge
+        width: 12; height: 12
+        anchors.left: parent.left; anchors.bottom: parent.bottom
+    }
+    WindowResizeHandle {
+        id: bottomRightResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.RightEdge | Qt.BottomEdge
+        width: 12; height: 12
+        anchors.right: parent.right; anchors.bottom: parent.bottom
+    }
+    WindowResizeHandle {
+        id: leftResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.LeftEdge
+        width: 6
+        anchors.left: parent.left
+        anchors.top: parent.top; anchors.topMargin: 12
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+    }
+    WindowResizeHandle {
+        id: rightResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.RightEdge
+        width: 6
+        anchors.right: parent.right
+        anchors.top: parent.top; anchors.topMargin: 12
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+    }
+    WindowResizeHandle {
+        id: topResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.TopEdge
+        height: 6
+        anchors.left: parent.left; anchors.leftMargin: 12
+        anchors.right: parent.right; anchors.rightMargin: 12
+        anchors.top: parent.top
+    }
+    WindowResizeHandle {
+        id: bottomResizeHandle
+        visible: !win.maximized
+        z: 1000
+        resizeEdges: Qt.BottomEdge
+        height: 6
+        anchors.left: parent.left; anchors.leftMargin: 12
+        anchors.right: parent.right; anchors.rightMargin: 12
+        anchors.bottom: parent.bottom
+    }
+
     } // windowSurface
 
     Menu {
@@ -2263,6 +2359,13 @@ ApplicationWindow {
             "visible=" + volumeSlider.visible)
 
         // Window: animated maximize / restore keeps a consistent size
+        testReport("window.resize-edges-visible",
+            topLeftResizeHandle.visible && topRightResizeHandle.visible
+                && bottomLeftResizeHandle.visible && bottomRightResizeHandle.visible
+                && leftResizeHandle.visible && rightResizeHandle.visible
+                && topResizeHandle.visible && bottomResizeHandle.visible
+                && rightResizeHandle.cursorShape === Qt.SizeHorCursor,
+            "rightCursor=" + rightResizeHandle.cursorShape)
         toggleMaximize()
         testReport("window.maximize-animated", win.maximized, "maximized=" + win.maximized)
         windowVerify.start()
@@ -2276,6 +2379,12 @@ ApplicationWindow {
                 "width=" + win.width + " normal=" + win.restoreRect.width)
             testReport("window.maximize-no-rounded-corners", frame.radius === 0 && win.panelRadius === 0,
                 "frame=" + frame.radius + " panel=" + win.panelRadius)
+            testReport("window.resize-edges-disabled-when-maximized",
+                !topLeftResizeHandle.visible && !topRightResizeHandle.visible
+                    && !bottomLeftResizeHandle.visible && !bottomRightResizeHandle.visible
+                    && !leftResizeHandle.visible && !rightResizeHandle.visible
+                    && !topResizeHandle.visible && !bottomResizeHandle.visible,
+                "maximized=" + win.maximized)
             toggleMaximize()
             windowRestoreVerify.start()
         }
@@ -2288,6 +2397,20 @@ ApplicationWindow {
                 "width=" + win.width)
             testReport("window.restore-rounded-corners", frame.radius === 10 && win.panelRadius === 10,
                 "frame=" + frame.radius + " panel=" + win.panelRadius)
+            page = 2
+            lyrics = [{ time: 0, duration: 10,
+                text: Array(30).join("This is a deliberately long lyric line that must end with an ellipsis. ") }]
+            lyricList.positionViewAtIndex(0, ListView.Beginning)
+            lyricVerify.start()
+        }
+    }
+    Timer {
+        id: lyricVerify
+        interval: 150
+        onTriggered: {
+            var lyricDelegate = lyricList.itemAtIndex(0)
+            testReport("lyrics.long-line-elided", lyricDelegate && lyricDelegate.lyricTruncated,
+                lyricDelegate ? "width=" + lyricDelegate.width : "delegate not created")
             testReport("interaction-tests-complete", true, "")
             Qt.quit()
         }
