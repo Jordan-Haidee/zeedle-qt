@@ -12,7 +12,7 @@ ApplicationWindow {
     height: 510
     minimumWidth: 850
     minimumHeight: 500
-    title: "Zeedle"
+    title: "Zeedle Qt"
     flags: Qt.Window | Qt.FramelessWindowHint
     color: "transparent"
 
@@ -608,7 +608,7 @@ ApplicationWindow {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Zeedle"
+                    text: "Zeedle Qt"
                     color: ui.foreground
                     font.family: "Microsoft YaHei UI"
                     font.pixelSize: 13
@@ -1230,7 +1230,7 @@ ApplicationWindow {
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: "Zeedle"
+                                    text: "Zeedle Qt"
                                     color: ui.foreground
                                     font.family: "Microsoft YaHei UI"
                                     font.pixelSize: 20

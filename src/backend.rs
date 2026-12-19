@@ -207,8 +207,8 @@ impl Backend {
     /// Apply native rounded window corners on Windows.
     #[qslot]
     fn apply_window_corners(&self, width: i32, height: i32, radius: i32, rounded: bool) {
-        crate::native::round_window("Zeedle", width, height, radius, rounded);
-        crate::native::set_window_icon("Zeedle");
+        crate::native::round_window("Zeedle Qt", width, height, radius, rounded);
+        crate::native::set_window_icon("Zeedle Qt");
     }
 
     /// Append a line to the offscreen interaction-test report.
