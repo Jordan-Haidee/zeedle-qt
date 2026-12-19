@@ -23,7 +23,7 @@ while (( SECONDS < deadline )); do
     echo "Zeedle AppImage exited before showing a window" >&2
     exit 1
   fi
-  window_id="$(xdotool search --onlyvisible --name '^Zeedle$' 2>/dev/null | head -n 1 || true)"
+  window_id="$(xdotool search --onlyvisible --name '^Zeedle' 2>/dev/null | head -n 1 || true)"
   if [[ -n "$window_id" ]]; then
     geometry="$(xdotool getwindowgeometry --shell "$window_id")"
     width="$(awk -F= '$1 == "WIDTH" { print $2 }' <<<"$geometry")"

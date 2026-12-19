@@ -32,7 +32,7 @@ public static class ZeedleWindowProbe {
             StringBuilder title = new StringBuilder(256);
             GetWindowText(handle, title, title.Capacity);
             Rect rect;
-            if (title.ToString() == expectedTitle && GetWindowRect(handle, out rect)
+            if (title.ToString().StartsWith(expectedTitle, StringComparison.Ordinal) && GetWindowRect(handle, out rect)
                 && rect.Right - rect.Left > 0 && rect.Bottom - rect.Top > 0) {
                 found = handle;
                 return false;
