@@ -49,7 +49,19 @@ rm -rf "$dmg_stage"
 mkdir -p "$dmg_stage"
 ditto "$app_bundle" "$dmg_stage/Zeedle.app"
 ln -s /Applications "$dmg_stage/Applications"
-hdiutil create -volname "Zeedle $version" -srcfolder "$dmg_stage" -ov -format UDZO "$dmg"
+# hdiutil intermittently fails with "Resource busy" on CI runners; retry a few times.
+dmg_attempts=3
+for attempt in $(seq 1 "$dmg_attempts"); do
+  if hdiutil create -volname "Zeedle $version" -srcfolder "$dmg_stage" -ov -format UDZO "$dmg"; then
+    break
+  fi
+  if (( attempt == dmg_attempts )); then
+    echo "hdiutil create failed after $dmg_attempts attempts" >&2
+    exit 1
+  fi
+  hdiutil detach "/Volumes/Zeedle $version" -force 2>/dev/null || true
+  sleep 5
+done
 rm -rf "$dmg_stage"
 file "$dmg"
 du -h "$dmg"
