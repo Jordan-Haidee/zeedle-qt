@@ -46,7 +46,7 @@ curl --fail --location --retry 3 \
   --output "$tools/linuxdeploy-plugin-qt-x86_64.AppImage"
 chmod +x "$tools"/*.AppImage
 
-tagged_appimage="$dist/zeedle-$tag-linux-x64.AppImage"
+tagged_appimage="$dist/zeedle-qt-$tag-linux-x64.AppImage"
 rm -f "$tagged_appimage"
 (
   cd "$dist"

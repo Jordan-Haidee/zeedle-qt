@@ -42,7 +42,7 @@ EOF
 install_name_tool -add_rpath "@executable_path/../Frameworks" \
   "$app_bundle/Contents/MacOS/zeedle-qt"
 
-dmg="$dist/zeedle-$tag-macos-aarch64.dmg"
+dmg="$dist/zeedle-qt-$tag-macos-aarch64.dmg"
 dmg_stage="$dist/dmg-stage"
 rm -f "$dmg"
 rm -rf "$dmg_stage"
