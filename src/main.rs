@@ -8,6 +8,7 @@ mod library;
 mod logger;
 mod native;
 mod spectrum;
+mod tray;
 mod types;
 
 pub use types::{LyricItem, PlaybackState, SongInfo};

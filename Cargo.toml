@@ -1,6 +1,6 @@
 [package]
 name = "zeedle-qt"
-version = "0.1.5"
+version = "0.2.0"
 edition = "2024"
 
 [profile.release]
@@ -29,3 +29,14 @@ toml = "0.9.5"
 
 [build-dependencies]
 winres = "0.1.12"
+
+# System tray. Windows and macOS use the platform tray; Linux uses the
+# pure-Rust StatusNotifierItem (ksni) backend so no GTK system libraries are
+# required. Same stack as the sibling zeedle-cpui project.
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+tray-icon = "0.28"
+muda = "0.22"
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+muda = { version = "0.22", default-features = false, features = ["snapshot"] }

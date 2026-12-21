@@ -1,13 +1,18 @@
+use std::cell::{Cell, RefCell};
 use std::path::Path;
+use std::sync::Arc;
 
 use qtbridge::{QmlObject, qobject};
 use serde_json::{Value, json};
 
-use crate::{audio, config, icons, library};
+use crate::{audio, config, icons, library, tray};
 
 /// Single bridge between the reused Rust audio/library modules and QML.
 #[derive(Default)]
-pub struct Backend {}
+pub struct Backend {
+    tray: RefCell<Option<tray::Tray>>,
+    tray_failed: Cell<bool>,
+}
 
 #[qobject(Singleton, ConvertToCamelCase)]
 impl Backend {
@@ -198,6 +203,45 @@ impl Backend {
         serde_json::from_str(&audio::state()).unwrap_or_else(|_| json!({}))
     }
 
+    // -- system tray -------------------------------------------------------
+    /// Creates the tray icon once; returns whether it is available.
+    ///
+    /// Must run on the Qt thread. Labels arrive already translated from QML.
+    #[qslot]
+    fn start_tray(&self, show: String, rescan: String, exit: String) -> bool {
+        if self.tray.borrow().is_some() {
+            return true;
+        }
+        if self.tray_failed.get() {
+            return false;
+        }
+        let handle = Arc::new(self.get_thread_handle());
+        let dispatch: Arc<dyn Fn(tray::TrayCommand) + Send + Sync> = Arc::new(move |command| {
+            let handle = Arc::clone(&handle);
+            handle.invoke_mut(move |backend| backend.on_tray_command(command));
+        });
+        match tray::Tray::new(&show, &rescan, &exit, dispatch) {
+            Some(tray) => {
+                *self.tray.borrow_mut() = Some(tray);
+                log::info!("system tray created");
+                true
+            }
+            None => {
+                self.tray_failed.set(true);
+                log::warn!("system tray unavailable on this platform");
+                false
+            }
+        }
+    }
+
+    /// Relabels the tray menu after the interface language changed.
+    #[qslot]
+    fn update_tray_labels(&self, show: String, rescan: String, exit: String) {
+        if let Some(tray) = self.tray.borrow().as_ref() {
+            tray.set_labels(&show, &rescan, &exit);
+        }
+    }
+
     // -- helpers -----------------------------------------------------------
     #[qslot]
     fn icon(&self, name: String, color: String) -> String {
@@ -242,5 +286,15 @@ impl Backend {
     fn details_ready(&mut self, path: String, lyrics: Value, cover: String);
 
     #[qsignal]
+    fn tray_command(&mut self, command: String);
+
+    #[qsignal]
     fn error(&mut self, message: String);
+}
+
+impl Backend {
+    /// Runs on the Qt thread with the tray's menu or icon command.
+    fn on_tray_command(&mut self, command: tray::TrayCommand) {
+        self.tray_command(command.as_str().to_owned());
+    }
 }

@@ -86,6 +86,8 @@ ApplicationWindow {
     property bool showSpectrum: true
     property bool followSystem: true
     property bool closeToTray: false
+    property bool trayAvailable: false
+    property bool quitting: false
     property string errorText: ""
     property var history: []
     property int historyIndex: -1
@@ -101,6 +103,7 @@ ApplicationWindow {
     property real lastLyricsScrollOffset: -1
 
     onSongsChanged: sortSongs()
+    onLanguageChanged: updateTrayLabels()
     onSortFieldChanged: sortSongs()
     onAscendingChanged: sortSongs()
     onLyricsChanged: resetLyricsScroll()
@@ -151,6 +154,10 @@ ApplicationWindow {
         }).filter(function (e) { return e.score > 0 })
             .sort(function (a, b) { return b.score - a.score || a.index - b.index })
             .map(function (e) { return e.song })
+    }
+    function updateTrayLabels() {
+        if (trayAvailable)
+            Backend.updateTrayLabels(tr("Show window"), tr("Rescan songs"), tr("Exit"))
     }
     function saveConfig() {
         if (shotDir !== "" || testMode !== "" || smokeMode !== "") return
@@ -371,6 +378,19 @@ ApplicationWindow {
             }
         }
         function onError(message) { errorText = message }
+        function onTrayCommand(command) {
+            if (command === "show") {
+                win.show()
+                win.raise()
+                win.requestActivate()
+            } else if (command === "rescan") {
+                refresh()
+            } else if (command === "exit") {
+                win.quitting = true
+                saveConfig()
+                Qt.quit()
+            }
+        }
     }
 
     Timer {
@@ -2438,8 +2458,17 @@ ApplicationWindow {
             runSmokeTest()
         } else {
             initFromConfig()
+            trayAvailable = Backend.startTray(tr("Show window"), tr("Rescan songs"), tr("Exit"))
         }
     }
-    onClosing: saveConfig()
+    onClosing: function(close) {
+        saveConfig()
+        // A close kept in the tray hides the window; the app keeps running
+        // until the tray's Exit (or a close when the tray is unavailable).
+        if (closeToTray && trayAvailable && !quitting) {
+            close.accepted = false
+            win.hide()
+        }
+    }
 }
 

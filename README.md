@@ -16,6 +16,7 @@ src/
   spectrum.rs    FFT bars (from zeedle-nsh)
   library.rs     Lofty tags, LRC, cover art (from zeedle-nsh)
   config.rs      TOML config (from zeedle-nsh)
+  tray.rs        system tray icon and menu (tray-icon + muda)
   icons.rs       tinted Lucide SVG data URLs
   qml/Main.qml   entire UI: title bar, sidebar, 5 pages, player, modals
   qml/i18n.js    6-language table generated from the original TS source
@@ -75,5 +76,8 @@ lines to `target/interaction-report.txt`.
 
 Reused: logger, config, library scanning/tag editing, LRC parsing, FFT
 spectrum and rodio playback. Reimplemented in QML: the visual layer, keyboard
-shortcuts and persistence glue. The system-tray menu is omitted because
-`QSystemTrayIcon` belongs to Qt Widgets, which QtBridge does not expose.
+shortcuts and persistence glue. The system tray is a native Rust module
+(`src/tray.rs`, `tray-icon` + `muda`): Windows and macOS use the platform tray,
+Linux uses the pure-Rust StatusNotifierItem backend, and its menu choices are
+forwarded to QML through a QtBridge signal. Closing the window keeps the app in
+the tray when the corresponding setting is enabled.
