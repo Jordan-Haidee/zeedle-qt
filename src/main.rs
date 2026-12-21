@@ -55,6 +55,15 @@ fn demo_songs() -> serde_json::Value {
 fn main() {
     logger::init_default_logger(None);
 
+    // Prevent multiple instances. The handle must stay alive for the whole
+    // process, otherwise the lock is released as soon as it is dropped.
+    let instance = single_instance::SingleInstance::new("Zeedle Qt")
+        .expect("failed to create the single-instance lock");
+    if !instance.is_single() {
+        log::warn!("Zeedle Qt is already running; exiting the new instance");
+        return;
+    }
+
     // Embed every QML/asset file so the UI is a single self-contained binary.
     include_bytes_qml!("qml", "zeedle");
 
